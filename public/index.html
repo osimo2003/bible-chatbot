@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bible AI Chatbot</title>
+    <style>
+        body { font-family: Arial; background: #f0f0f0; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; }
+        textarea { width: 100%; height: 100px; padding: 10px; margin: 10px 0; }
+        button { background: #3498db; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; width: 100%; }
+        button:hover { background: #2980b9; }
+        .verse { background: #f8f9fa; padding: 10px; margin: 10px 0; border-left: 3px solid #3498db; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📖 Bible AI Chatbot</h1>
+        <p>Type how you feel, get Bible verses:</p>
+        
+        <textarea id="message" placeholder="Example: I feel anxious today..."></textarea>
+        <button onclick="getVerses()">Get Bible Verses</button>
+        
+        <div id="response"></div>
+        
+        <div style="margin-top: 20px; padding: 15px; background: #e8f4fd; border-radius: 5px;">
+            <h3>Today's Reading:</h3>
+            <div id="reading">Loading...</div>
+            <button onclick="markRead()" style="background: #27ae60;">Mark as Read</button>
+        </div>
+    </div>
+    
+    <script>
+        async function getVerses() {
+            const message = document.getElementById('message').value;
+            const responseDiv = document.getElementById('response');
+            
+            if (!message) {
+                responseDiv.innerHTML = '<p style="color: red">Please type something</p>';
+                return;
+            }
+            
+            responseDiv.innerHTML = '<p>Getting verses...</p>';
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ message: message })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    let html = '<h3>📖 Bible Verses:</h3>';
+                    data.verses.forEach(verse => {
+                        html += `
+                            <div class="verse">
+                                <strong>${verse.ref}</strong><br>
+                                "${verse.text}"
+                            </div>
+                        `;
+                    });
+                    html += '<p><em>🙏 ' + data.aiResponse.split('🙏 Prayer:')[1] + '</em></p>';
+                    responseDiv.innerHTML = html;
+                }
+            } catch (error) {
+                responseDiv.innerHTML = '<p>Error: Make sure server is running</p>';
+            }
+        }
+        
+        async function loadReading() {
+            try {
+                const response = await fetch('/api/today');
+                const data = await response.json();
+                document.getElementById('reading').innerHTML = `
+                    <strong>${data.reading}</strong><br>
+                    <small>Day ${data.day} of ${data.totalDays}</small>
+                `;
+            } catch (error) {
+                document.getElementById('reading').innerHTML = 'Matthew 1-2<br><small>Day 1 of 7</small>';
+            }
+        }
+        
+        function markRead() {
+            alert('✅ Reading marked! Come back tomorrow!');
+        }
+        
+        // Load reading on page load
+        loadReading();
+    </script>
+</body>
+</html>
